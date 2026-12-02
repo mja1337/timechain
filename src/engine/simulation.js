@@ -460,7 +460,7 @@ function advanceFleetLifecycle(){
   advanceFacilityMove();
 }
 function recordOperatorMonth(snapshot,solvent){
-  if(!snapshot)return;const stats=state.operator.eras[snapshot.era]||operatorEraStats();stats.months++;if(solvent)stats.solvent++;if(snapshot.profitable)stats.profitable++;if(snapshot.uptime>=.75)stats.uptime++;if(snapshot.competitive)stats.competitive++;
+  if(!snapshot)return;const eras=state.operator.eras,stats=eras[snapshot.era]||(eras[snapshot.era]={months:0,solvent:0,profitable:0,uptime:0,competitive:0});stats.months++;if(solvent)stats.solvent++;if(snapshot.profitable)stats.profitable++;if(snapshot.uptime>=.75)stats.uptime++;if(snapshot.competitive)stats.competitive++;
   state.operator.totalMonths++;if(solvent)state.operator.solventMonths++;if(snapshot.profitable)state.operator.profitableMonths++;if(snapshot.competitive)state.operator.competitiveMonths++;state.operator.lastRevenueUsd=snapshot.revenueUsd;state.operator.periodMined=0;state.operator.periodUptime=0;state.operator.periodDays=0;
 }
 function sellControlledBtc(amount){

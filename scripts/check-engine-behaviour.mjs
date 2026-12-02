@@ -4926,6 +4926,17 @@ rule("campaign letters follow reached conditions once and respect mining eras", 
   assert(again('state.correspondence.filter(m=>m.kind==="story").length')===4,"campaign archive did not survive reload intact");
 });
 
+rule("a settled month is recorded even when the run has no entry for its era yet", () => {
+  /* A run built straight from initialState() has an empty era table; resetGame() and the save migration fill it.
+     Recording a month must not depend on that, or a month end in a bare test run throws and masks the real result. */
+  const read=makeEval(loadEngine());
+  read(`state=initialState();state.operator.eras={};recordOperatorMonth({era:"frontier",uptime:1,profitable:true,competitive:true,revenueUsd:5},true)`);
+  assert(read("JSON.stringify(state.operator.eras.frontier)")==='{"months":1,"solvent":1,"profitable":1,"uptime":1,"competitive":1}',"a month was not recorded against an era with no entry");
+  assert(read("state.operator.totalMonths")===1&&read("state.operator.solventMonths")===1,"the run totals missed a month recorded against a new era entry");
+  read(`recordOperatorMonth({era:"frontier",uptime:0,profitable:false,competitive:false,revenueUsd:0},false)`);
+  assert(read("state.operator.eras.frontier.months")===2&&read("state.operator.eras.frontier.solvent")===1,"a second month did not add to the existing era entry");
+});
+
 rule("Shamir shares restore a key and fire below threshold does not expose it", () => {
   const read=makeEval(loadEngine());
   read(`
