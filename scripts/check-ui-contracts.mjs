@@ -460,7 +460,12 @@ assert(inline.includes('typeof hotWalletCard==="function"?hotWalletCard():""') &
   const ev = makeEval(sb);
   vm.runInContext(treasurySource, sb);
   vm.runInContext(tourSource, sb);
-  ev(`state=initialState();state.started=true;state.cash=2500;state.campaignStart=state.time;state.lastMonth=new Date(state.time).toISOString().slice(0,7);
+  /* The tutorial runs below tick a new run for days against the real engine, and initialState() seeds the engine's
+     random stream from Math.random(). Left unpinned, about one seed in eighty has a place incident on the first day
+     that destroys the signer before it can be used, so the run waits forty days, crosses a month end and the check
+     failed once in a while for no change to the code. Pin the seed (as check-engine-behaviour does) so a failure
+     here always means the code changed. */
+  ev(`state=initialState();state.seed=state.rng=20260909;state.started=true;state.cash=2500;state.campaignStart=state.time;state.lastMonth=new Date(state.time).toISOString().slice(0,7);
       state.walletSetup={done:false,step:0,rolls:[],keyHex:"",required:true,resumeSpeed:1};
       skipWalletSetup();recordWalletPaper();destroyWalletPaper();declineWalletPassphrase();takeWalletOath();`);
   const step = () => ev("tourStep().id");
@@ -498,7 +503,7 @@ assert(inline.includes('typeof hotWalletCard==="function"?hotWalletCard():""') &
   assert(end.hot && end.ready && end.away && end.prepared && end.dest === "cold", `The tutorial finished without a fully set up wallet: ${JSON.stringify(end)}`);
 
   // NEVER STUCK. Each blocker the tutorial can meet, played once by name; then thousands of randomly interfered runs.
-  const freshRun = (cash = 2500) => ev(`state=initialState();state.started=true;state.cash=${cash};state.campaignStart=state.time;state.lastMonth=new Date(state.time).toISOString().slice(0,7);
+  const freshRun = (cash = 2500) => ev(`state=initialState();state.seed=state.rng=20260909;state.started=true;state.cash=${cash};state.campaignStart=state.time;state.lastMonth=new Date(state.time).toISOString().slice(0,7);
       state.walletSetup={done:false,step:0,rolls:[],keyHex:"",required:true,resumeSpeed:1};
       skipWalletSetup();recordWalletPaper();destroyWalletPaper();declineWalletPassphrase();takeWalletOath();tourAction("tour-next");`);
   const act = () => JSON.parse(ev(`JSON.stringify((a=>a?{label:a.label||"",wait:!!a.wait}:null)(tourNextAction()))`));
